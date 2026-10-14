@@ -217,6 +217,42 @@ pub struct RawStructSchema {
 
     /// Indices of fields, sorted by their respective names.
     pub(crate) members_by_name: &'static [u16],
+
+    /// The brand scopes whose parameters this struct's schema binds,
+    /// outermost first. Empty for a struct with no generic parameters in
+    /// scope.
+    pub(crate) brand_scopes: &'static [BrandScope],
+}
+
+/// A generic scope whose parameters a struct schema binds: either the
+/// struct itself or one of its enclosing generic structs or interfaces.
+///
+/// See [`crate::schema::StructSchema::get_brand_scopes`].
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct BrandScope {
+    scope_id: u64,
+    param_count: u16,
+}
+
+impl BrandScope {
+    /// Constructs a new `BrandScope`. Intended to be called by generated code.
+    pub const fn new(scope_id: u64, param_count: u16) -> Self {
+        Self {
+            scope_id,
+            param_count,
+        }
+    }
+
+    /// The id of the node that declares the parameters.
+    pub fn scope_id(&self) -> u64 {
+        self.scope_id
+    }
+
+    /// The number of parameters the node declares. Their bindings are at
+    /// indices `0..param_count`.
+    pub fn param_count(&self) -> u16 {
+        self.param_count
+    }
 }
 
 impl RawStructSchema {
@@ -232,7 +268,14 @@ impl RawStructSchema {
             nonunion_members,
             members_by_discriminant,
             members_by_name,
+            brand_scopes: &[],
         }
+    }
+
+    /// Sets the brand scopes; see [`crate::schema::StructSchema::get_brand_scopes`].
+    pub const fn with_brand_scopes(mut self, brand_scopes: &'static [BrandScope]) -> Self {
+        self.brand_scopes = brand_scopes;
+        self
     }
 }
 
@@ -305,7 +348,6 @@ impl RawBrandedStructSchema {
     }
 
     /// The type bound to parameter `index` of brand scope `scope_id`.
-    #[allow(dead_code)] // TODO: exposed through `StructSchema::get_brand_binding` next.
     pub(crate) fn brand_binding(&self, scope_id: u64, index: u16) -> Option<Type> {
         match self.brand {
             StructBrand::Compiled { brand_binding, .. } => brand_binding(scope_id, index),
