@@ -1,0 +1,21 @@
+[package]
+
+name = "dynamic-dump"
+version = "0.0.0"
+edition = "2024"
+build = "build.rs"
+publish = false
+
+[[bin]]
+
+name = "dynamic-dump"
+path = "dynamic-dump.rs"
+
+[build-dependencies.capnpc]
+path = "../../capnpc"
+
+[dependencies.capnp]
+path = "../../capnp"
+
+[lints]
+workspace = true
