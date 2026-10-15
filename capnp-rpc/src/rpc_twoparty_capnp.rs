@@ -91,6 +91,8 @@ mod side {
 }
 
 pub mod vat_id {
+    pub const TYPE_ID: u64 = 0xd20b_909f_ee73_3a8e;
+
     #[derive(Copy, Clone)]
     pub struct Owned(());
     impl ::capnp::introspect::Introspect for Owned {
@@ -385,6 +387,8 @@ pub mod vat_id {
 }
 
 pub mod third_party_completion {
+    pub const TYPE_ID: u64 = 0xb7e3_29e9_2fda_637d;
+
     #[derive(Copy, Clone)]
     pub struct Owned(());
     impl ::capnp::introspect::Introspect for Owned {
@@ -673,6 +677,8 @@ pub mod third_party_completion {
 }
 
 pub mod third_party_to_await {
+    pub const TYPE_ID: u64 = 0x9539_708b_ffa8_5a5d;
+
     #[derive(Copy, Clone)]
     pub struct Owned(());
     impl ::capnp::introspect::Introspect for Owned {
@@ -930,6 +936,8 @@ pub mod third_party_to_await {
 }
 
 pub mod third_party_to_contact {
+    pub const TYPE_ID: u64 = 0xe8e9_7b3b_9f04_9b21;
+
     #[derive(Copy, Clone)]
     pub struct Owned(());
     impl ::capnp::introspect::Introspect for Owned {
@@ -1187,6 +1195,8 @@ pub mod third_party_to_contact {
 }
 
 pub mod join_key_part {
+    pub const TYPE_ID: u64 = 0x95b2_9059_097f_ca83;
+
     #[derive(Copy, Clone)]
     pub struct Owned(());
     impl ::capnp::introspect::Introspect for Owned {
@@ -1531,6 +1541,8 @@ pub mod join_key_part {
 }
 
 pub mod join_result {
+    pub const TYPE_ID: u64 = 0x9d26_3a36_30b7_ebee;
+
     #[derive(Copy, Clone)]
     pub struct Owned(());
     impl ::capnp::introspect::Introspect for Owned {
