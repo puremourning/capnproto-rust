@@ -46,6 +46,13 @@ pub mod test_default_parent_module {
     capnp::generated_code!(pub mod test_default_parent_module_override_capnp);
 }
 
+capnp::generated_code!(pub mod test_file_parent_module_base_capnp);
+
+pub mod file_parent_module_api {
+    // In build.rs this file alone is given this parent module.
+    capnp::generated_code!(pub mod test_file_parent_module_api_capnp);
+}
+
 capnp::generated_code!(pub mod test_newtype_capnp);
 capnp::generated_code!(pub mod test_newtype_import_capnp);
 capnp::generated_code!(pub mod test_external_newtype_capnp);
@@ -98,6 +105,20 @@ mod tests {
                 ),
             }
         };
+    }
+
+    #[test]
+    fn file_parent_module_resolves_imports_included_elsewhere() {
+        use crate::file_parent_module_api::test_file_parent_module_api_capnp::api;
+
+        // That this compiles is most of the test: `api` names `Base` at the crate root, where
+        // it is included, not under `file_parent_module_api`.
+        let mut message = message::Builder::new_default();
+        let mut builder = message.init_root::<api::Builder<'_>>();
+        builder.reborrow().init_base().set_value(7);
+        let base: crate::test_file_parent_module_base_capnp::base::Reader<'_> =
+            builder.into_reader().get_base().unwrap();
+        assert_eq!(base.get_value(), 7);
     }
 
     #[test]

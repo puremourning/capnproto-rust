@@ -36,6 +36,7 @@ use crate::pointer_constants::generate_pointer_constant;
 pub struct CodeGenerationCommand {
     output_directory: PathBuf,
     default_parent_module: Vec<String>,
+    file_parent_modules: HashMap<u64, Vec<String>>,
     raw_code_generator_request_path: Option<PathBuf>,
     capnp_root: String,
     crates_provide_map: HashMap<u64, String>,
@@ -47,6 +48,7 @@ impl Default for CodeGenerationCommand {
         Self {
             output_directory: PathBuf::new(),
             default_parent_module: Vec::new(),
+            file_parent_modules: HashMap::new(),
             raw_code_generator_request_path: None,
             capnp_root: "::capnp".into(),
             crates_provide_map: HashMap::new(),
@@ -76,6 +78,24 @@ impl CodeGenerationCommand {
     /// This option can be overridden by the `parentModule` annotation defined in `rust.capnp`.
     pub fn default_parent_module(&mut self, default_parent_module: Vec<String>) -> &mut Self {
         self.default_parent_module = default_parent_module;
+        self
+    }
+
+    /// Sets the parent module of individual files, overriding the default parent module for
+    /// each file named, wherever it appears: as a requested file or as an import of one.
+    ///
+    /// This lets one invocation generate files that the crate includes at different places,
+    /// for example `api/orders.capnp` under `api` and `orders.capnp` at the crate root, with
+    /// each file's references to the other resolving to where that file is included.
+    ///
+    /// # Arguments
+    ///
+    /// - `map` - A map from capnp file id to its parent module, relative to the crate root.
+    ///
+    /// A file's `parentModule` annotation, defined in `rust.capnp`, still takes precedence,
+    /// and so does [`Self::crates_provide_map`] for the files it names.
+    pub fn file_parent_modules(&mut self, map: HashMap<u64, Vec<String>>) -> &mut Self {
+        self.file_parent_modules = map;
         self
     }
 
@@ -248,9 +268,15 @@ impl<'a> GeneratorContext<'a> {
         code_generation_command: &CodeGenerationCommand,
         message: &'a capnp::message::Reader<capnp::serialize::OwnedSegments>,
     ) -> ::capnp::Result<GeneratorContext<'a>> {
-        let mut default_parent_module_scope = vec!["crate".to_string()];
-        default_parent_module_scope
-            .extend_from_slice(&code_generation_command.default_parent_module[..]);
+        let parent_module_scope_of = |file_id: u64| {
+            let parent_module = code_generation_command
+                .file_parent_modules
+                .get(&file_id)
+                .unwrap_or(&code_generation_command.default_parent_module);
+            let mut scope = vec!["crate".to_string()];
+            scope.extend_from_slice(&parent_module[..]);
+            scope
+        };
 
         let mut ctx = GeneratorContext {
             request: message.get_root()?,
@@ -296,7 +322,7 @@ impl<'a> GeneratorContext<'a> {
                 {
                     vec![format!("::{krate}")]
                 } else {
-                    default_parent_module_scope.clone()
+                    parent_module_scope_of(import.get_id())
                 };
 
                 ctx.populate_scope_map(
@@ -309,12 +335,7 @@ impl<'a> GeneratorContext<'a> {
 
             let root_name = path_to_stem_string(requested_file.get_filename()?.to_str()?)?;
             let root_mod = format!("{}_capnp", root_name.replace('-', "_"));
-            ctx.populate_scope_map(
-                default_parent_module_scope.clone(),
-                root_mod,
-                NameKind::Verbatim,
-                id,
-            )?;
+            ctx.populate_scope_map(parent_module_scope_of(id), root_mod, NameKind::Verbatim, id)?;
         }
 
         // A file another crate provides can be needed without being imported by any requested

@@ -74,6 +74,15 @@ fn main() {
         .run()
         .expect("compiling schema");
 
+    // One run whose files the crate includes at different places: a file's references to
+    // another must resolve to where the other is included.
+    capnpc::CompilerCommand::new()
+        .file("test-file-parent-module-base.capnp")
+        .file("test-file-parent-module-api.capnp")
+        .file_parent_module(0xd8ff274e284c0ec1, vec!["file_parent_module_api".into()])
+        .run()
+        .expect("compiling schema");
+
     let mut output_path =
         std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR env var is not set"));
 

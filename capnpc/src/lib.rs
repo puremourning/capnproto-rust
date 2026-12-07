@@ -114,6 +114,7 @@ pub struct CompilerCommand {
     executable_path: Option<PathBuf>,
     output_path: Option<PathBuf>,
     default_parent_module: Vec<String>,
+    file_parent_modules: HashMap<u64, Vec<String>>,
     raw_code_generator_request_path: Option<PathBuf>,
     crate_provides_map: HashMap<u64, String>,
     embed_schema: bool,
@@ -296,6 +297,13 @@ impl CompilerCommand {
         self
     }
 
+    /// Sets the parent module of one file, by its id, overriding the default parent module
+    /// for that file alone. See [`codegen::CodeGenerationCommand::file_parent_modules`].
+    pub fn file_parent_module(&mut self, file_id: u64, parent_module: Vec<String>) -> &mut Self {
+        self.file_parent_modules.insert(file_id, parent_module);
+        self
+    }
+
     /// If set, the generator will also write a file containing the raw code generator request to the
     /// specified path.
     pub fn raw_code_generator_request_path<P>(&mut self, path: P) -> &mut Self
@@ -390,6 +398,7 @@ impl CompilerCommand {
         code_generation_command
             .output_directory(output_path)
             .default_parent_module(self.default_parent_module.clone())
+            .file_parent_modules(self.file_parent_modules.clone())
             .crates_provide_map(self.crate_provides_map.clone())
             .embed_schema(self.embed_schema);
         if let Some(raw_code_generator_request_path) = &self.raw_code_generator_request_path {
